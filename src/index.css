@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/*
+ * Figma 设计 Token
+ * 来源：Figma node-id=24882:10035, get_variable_defs MCP
+ */
+
+@theme {
+  /* ── 颜色：来自 Figma Variables ── */
+  /* layout */
+  --color-layout-bg-nav: #f3f6fd;           /* --colors/layout/background-topbar&navbar */
+  --color-layout-bg: #ffffff;               /* --colors/layout/background */
+  --color-layout-fg: #11181c;               /* --colors/layout/foreground */
+  --color-layout-fg-800: #27272a;            /* --colors/layout/foreground-800 */
+
+  /* base */
+  --color-base-50: #fafafa;                 /* --colors/base/default-50 */
+  --color-base-200: #e4e4e7;               /* --colors/base/default-200 */
+  --color-base-300: #d4d4d8;               /* --colors/base/default-300 */
+  --color-base-500: #71717a;               /* --colors/base/default-500 */
+  --color-base-600: #52525b;               /* --colors/base/default-600 */
+  --color-base-700: #3f3f46;               /* --colors/base/default-700 */
+  --color-base-fg: #000000;                /* --colors/base/default-foreground */
+
+  /* semantic */
+  --color-danger: #f31260;                 /* --colors/base/danger */
+  --color-success: #17c964;                /* --colors/base/success */
+  --color-primary-300: #66aaf9;            /* --colors/base/primary-300 */
+
+  /* common */
+  --color-blue-50: #e6f1fe;               /* --colors/common/blue/50 */
+  --color-blue-100: #cce3fd;               /* --colors/common/blue/100 */
+  --color-white: #ffffff;                  /* --colors/common/white */
+
+  /* ── 圆角 ── */
+  --radius-large: 14px;                    /* --layout/radius/rounded-large */
+  --radius-card: 14px;                     /* 卡片圆角 ≈14.642 → 统一 14px */
+  --radius-tag: 12px;                      /* 标签圆角 */
+  --radius-card-icon: 10px;
+
+  /* ── 布局间距 ── */
+  --spacing-hero-left-top: 64px;
+
+  /* ── 字体 ── */
+  --font-pingfang: 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/*
+ * 全局 base 样式
+ * Figma 页面级背景
+ */
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: var(--font-pingfang);
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
