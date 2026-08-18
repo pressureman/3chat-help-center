@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import { addToast, Button } from '@heroui/react'
 import {
   Alignment,
   Fit,
@@ -48,7 +50,29 @@ interface TutorialCardProps {
   data: TutorialCardData
 }
 
-function RiveCardBackground({ isHovered }: { isHovered: boolean }) {
+const COMMUNITY_URL = 'https://group.3chatai.cn/'
+
+function showUnavailableDocumentToast() {
+  addToast({
+    title: '文档整理中',
+    description: '如需帮助可直接在社区向我们提问',
+    endContent: (
+      <Button
+        as="a"
+        href={COMMUNITY_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        color="default"
+        size="sm"
+        variant="flat"
+      >
+        立即前往
+      </Button>
+    ),
+  })
+}
+
+function RiveCardBackground({ isActive }: { isActive: boolean }) {
   const riveLayout = useMemo(
     () =>
       new Layout({
@@ -64,6 +88,7 @@ function RiveCardBackground({ isHovered }: { isHovered: boolean }) {
     stateMachines: 'itemCard02',
     autoplay: true,
     layout: riveLayout,
+    shouldDisableRiveListeners: true,
   })
 
   const viewModel = useViewModel(rive, { useDefault: true })
@@ -77,51 +102,178 @@ function RiveCardBackground({ isHovered }: { isHovered: boolean }) {
   )
 
   useEffect(() => {
-    setIsNewCardHovered(isHovered)
-  }, [isHovered, setIsNewCardHovered])
+    setIsNewCardHovered(isActive)
+  }, [isActive, setIsNewCardHovered])
 
   return (
-    <div className="absolute inset-0" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       <RiveComponent className="block size-full" />
     </div>
   )
 }
 
 export default function TutorialCard({ data }: TutorialCardProps) {
-  const [isHovered, setIsHovered] = useState(false)
+  const [isActive, setIsActive] = useState(false)
+  const touchGestureRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    moved: boolean
+  } | null>(null)
+  const navigationTimerRef = useRef<number | null>(null)
   const iconKey = useMemo(
     () => data.iconKey ?? null,
     [data.iconKey],
   )
 
+  useEffect(
+    () => () => {
+      if (navigationTimerRef.current !== null) {
+        window.clearTimeout(navigationTimerRef.current)
+      }
+    },
+    [],
+  )
+
+  const handlePointerEnter = (event: PointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType === 'mouse') setIsActive(true)
+  }
+
+  const handlePointerLeave = (event: PointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType === 'mouse') setIsActive(false)
+  }
+
+  const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType === 'mouse') return
+
+    touchGestureRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    }
+    setIsActive(true)
+  }
+
+  const handlePointerMove = (event: PointerEvent<HTMLAnchorElement>) => {
+    const gesture = touchGestureRef.current
+    if (!gesture || gesture.pointerId !== event.pointerId || gesture.moved) return
+
+    const distance = Math.hypot(
+      event.clientX - gesture.startX,
+      event.clientY - gesture.startY,
+    )
+
+    if (distance > 10) {
+      gesture.moved = true
+      setIsActive(false)
+    }
+  }
+
+  const handlePointerUp = (event: PointerEvent<HTMLAnchorElement>) => {
+    const gesture = touchGestureRef.current
+    if (!gesture || gesture.pointerId !== event.pointerId) return
+    if (gesture.moved) setIsActive(false)
+  }
+
+  const handlePointerCancel = (event: PointerEvent<HTMLAnchorElement>) => {
+    if (touchGestureRef.current?.pointerId !== event.pointerId) return
+    touchGestureRef.current = null
+    setIsActive(false)
+  }
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!data.href) {
+      event.preventDefault()
+      const wasTouchGesture = touchGestureRef.current !== null
+      touchGestureRef.current = null
+      showUnavailableDocumentToast()
+      if (wasTouchGesture) {
+        navigationTimerRef.current = window.setTimeout(() => {
+          setIsActive(false)
+        }, 480)
+      }
+      return
+    }
+
+    const gesture = touchGestureRef.current
+    if (!gesture) return
+
+    touchGestureRef.current = null
+    if (gesture.moved) {
+      event.preventDefault()
+      setIsActive(false)
+      return
+    }
+
+    event.preventDefault()
+    const destination = event.currentTarget.href
+    navigationTimerRef.current = window.setTimeout(() => {
+      window.location.assign(destination)
+    }, 240)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
+    if (data.href || (event.key !== 'Enter' && event.key !== ' ')) return
+    event.preventDefault()
+    showUnavailableDocumentToast()
+  }
+
   return (
     <a
       href={data.href}
-      className="group relative block w-full min-w-0 h-[220px] text-inherit no-underline isolate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2 rounded-card"
-      onPointerEnter={() => setIsHovered(true)}
-      onPointerLeave={() => setIsHovered(false)}
-      onFocus={() => setIsHovered(true)}
-      onBlur={() => setIsHovered(false)}
-      aria-label={`${data.title}，了解更多`}
+      role={data.href ? undefined : 'button'}
+      tabIndex={data.href ? undefined : 0}
+      className="relative block h-[220px] w-full min-w-0 cursor-pointer touch-pan-y isolate rounded-card text-inherit no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2"
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      onFocus={() => setIsActive(true)}
+      onBlur={() => setIsActive(false)}
+      aria-label={data.href ? `${data.title}，了解更多` : `${data.title}，帮助文档正在整理中`}
     >
-      <RiveCardBackground isHovered={isHovered} />
+      <RiveCardBackground isActive={isActive} />
 
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-start p-[22px] box-border overflow-hidden rounded-card transition-[padding] duration-300 ease-out group-hover:pt-[50px] group-focus-visible:pt-[50px]">
+      <div
+        className="pointer-events-none absolute inset-0 z-10 flex flex-col items-start overflow-hidden rounded-card p-[22px] box-border transition-[padding] duration-300 ease-out"
+        style={{ paddingTop: isActive ? 50 : 22 }}
+      >
         <TutorialIcon
           iconKey={iconKey}
-          className="text-base-600 transition-[color,transform] duration-200 group-hover:text-[#006FEE] group-hover:translate-x-[-2px] group-focus-visible:text-[#006FEE]"
+          className={`transition-[color,transform] duration-200 ${
+            isActive
+              ? '-translate-x-0.5 text-[#006FEE]'
+              : 'translate-x-0 text-base-600'
+          }`}
         />
 
-        <div className="mt-10 flex flex-col items-start w-full min-h-0 flex-1 transition-[margin] duration-300 ease-out group-hover:mt-[37px] group-focus-visible:mt-[37px]">
+        <div
+          className={`flex min-h-0 w-full flex-1 flex-col items-start transition-[margin] duration-300 ease-out ${
+            isActive ? 'mt-[37px]' : 'mt-10'
+          }`}
+        >
           <div className="flex flex-col justify-center overflow-hidden shrink-0 w-full text-xl text-base-700 whitespace-nowrap font-medium text-ellipsis">
             <CardTitle title={data.title} titleParts={data.titleParts} />
           </div>
 
           <div className="relative mt-[10px] flex-1 min-h-0 w-full overflow-hidden">
-            <p className="text-sm text-base-500 leading-5 line-clamp-3 transition-[opacity,transform] duration-200 group-hover:opacity-0 group-hover:-translate-y-1 group-focus-visible:opacity-0">
+            <p
+              className={`line-clamp-3 text-sm leading-5 text-base-500 transition-[opacity,transform] duration-200 ${
+                isActive ? '-translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
+              }`}
+            >
               {data.description}
             </p>
-            <span className="absolute left-0 top-0 flex items-center gap-1 text-sm leading-5 text-base-500 opacity-0 translate-y-1 transition-[opacity,transform] duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
+            <span
+              className={`absolute left-0 top-0 flex items-center gap-1 text-sm leading-5 text-base-500 transition-[opacity,transform] duration-200 ${
+                isActive ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+              }`}
+            >
               了解更多
               <span aria-hidden="true">›</span>
             </span>

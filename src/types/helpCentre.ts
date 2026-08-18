@@ -45,7 +45,7 @@ export interface TutorialCardData {
   /** 稳定的图标标识 — 对应 ICON_MAP 中的 key */
   iconKey?: string
   /** 跳转链接 */
-  href: string
+  href?: string
   /** 是否后续替换为 Rive 文件夹动效 — 本轮不实现，仅标记 */
   useRiveAnimation?: boolean
 }

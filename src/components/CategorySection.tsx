@@ -19,7 +19,7 @@ export default function CategorySection({ category }: CategorySectionProps) {
       <div className="
         grid
         grid-cols-1
-        gap-x-4 gap-y-4
+        gap-x-1 gap-y-4
         min-[640px]:grid-cols-2
         min-[758px]:grid-cols-3
         min-[1024px]:grid-cols-4
