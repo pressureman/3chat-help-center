@@ -56,6 +56,13 @@ function showUnavailableDocumentToast() {
   addToast({
     title: '文档整理中',
     description: '如需帮助可直接在社区向我们提问',
+    classNames: {
+      base: 'mx-auto w-fit max-w-[min(800px,calc(100vw-32px))] sm:mx-auto sm:w-fit',
+      content: 'min-w-0',
+      wrapper: 'min-w-0',
+      title: 'whitespace-normal break-words',
+      description: 'whitespace-normal break-words',
+    },
     endContent: (
       <Button
         as="a"

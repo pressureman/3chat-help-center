@@ -153,7 +153,7 @@ export const MOCK_HELP_CENTRE: HelpCentrePageData = {
         {
           id: 'deploy',
           categoryId: 'extend',
-          title: '响应策略（原：部署）',
+          title: '响应策略',
           description:
             '响应策略用于配置智能体上线，可选择服务联系人，设置知识、固定话术、指导规则及转人工通知，并管理上线与暂停状态。',
           icon: { type: 'lucide', name: 'Rocket' },
